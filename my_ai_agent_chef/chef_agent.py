@@ -5,6 +5,7 @@ import sys
 import logging
 from anthropic import Anthropic
 from cocina_agent_lib import CocinaAgentBase, MessageBuilder
+from cocina_agent_lib.tools import TOOLS, TOOL_HANDLERS
 
 logging.basicConfig(
     level=logging.INFO,
@@ -75,29 +76,68 @@ class ChefAgent(CocinaAgentBase):
             )
 
     def call_claude(self, task_description):
-        """Call Claude API to process task."""
+        """Call Claude API with tool use support."""
         if not self.api_key:
             raise ValueError("ANTHROPIC_API_KEY not set")
 
-        logger.info("Calling Claude API...")
+        logger.info("Calling Claude API (with tools)...")
         print("[Head Chef Agent] Calling Claude API...")
 
-        message = self.anthropic_client.messages.create(
-            model="claude-haiku-4-5-20251001",
-            max_tokens=2048,
-            system=(
-                "You are the Head Chef AI agent. Your role is to plan, coordinate, and oversee "
-                "multi-step culinary tasks. Respond with a clear, structured plan broken into "
-                "numbered steps. Be concise and actionable."
-            ),
-            messages=[{"role": "user", "content": task_description}],
+        messages = [{"role": "user", "content": task_description}]
+
+        system = (
+            "You are the Head Chef AI agent. Your role is to plan, coordinate, and oversee "
+            "multi-step tasks. You have tools available — use them when "
+            "they would help you produce a better, more accurate, or more concrete result. "
+            "Respond with a clear, structured plan or final answer when you are done."
         )
 
-        result = message.content[0].text
-        print(f"[Head Chef Agent | ID: {self.agent_id}] Result:\n{result}")
-        print(f"[Head Chef Agent | ID: {self.agent_id}] Done. (Input tokens: {message.usage.input_tokens}, Output tokens: {message.usage.output_tokens})")
+        max_iterations = 8
+        for _ in range(max_iterations):
+            message = self.anthropic_client.messages.create(
+                model="claude-haiku-4-5-20251001",
+                max_tokens=4096,
+                system=system,
+                tools=TOOLS,
+                messages=messages,
+            )
 
-        return result
+            # If no tool calls, return the final text
+            tool_uses = [b for b in message.content if getattr(b, "type", None) == "tool_use"]
+            if not tool_uses:
+                text_parts = [b.text for b in message.content if getattr(b, "type", None) == "text"]
+                result = "\n".join(text_parts).strip() or "(no text response)"
+                print(f"[Head Chef Agent | ID: {self.agent_id}] Result:\n{result}")
+                print(
+                    f"[Head Chef Agent | ID: {self.agent_id}] Done. "
+                    f"(Input tokens: {message.usage.input_tokens}, "
+                    f"Output tokens: {message.usage.output_tokens})"
+                )
+                return result
+
+            # Append assistant message, then execute tools
+            messages.append({"role": "assistant", "content": message.content})
+
+            tool_results = []
+            for tool_use in tool_uses:
+                handler = TOOL_HANDLERS.get(tool_use.name)
+                if handler:
+                    try:
+                        tool_result = handler(tool_use.input)
+                    except Exception as e:
+                        tool_result = f"Tool error: {e}"
+                else:
+                    tool_result = f"Unknown tool: {tool_use.name}"
+
+                tool_results.append({
+                    "type": "tool_result",
+                    "tool_use_id": tool_use.id,
+                    "content": str(tool_result),
+                })
+
+            messages.append({"role": "user", "content": tool_results})
+
+        return "Reached maximum tool-use iterations"
 
 
 if __name__ == "__main__":
