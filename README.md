@@ -95,6 +95,7 @@ mkdir -p workspaces/chef workspaces/sous1 workspaces/sous2
 │   ├── agent_base.py             # Base class with hybrid RabbitMQ/env mode
 │   ├── rabbit_client.py          # RabbitMQ client wrapper (pika)
 │   ├── message_builder.py        # Message construction utilities
+│   ├── tools.py                  # 🆕 Tool definitions + handlers (run_code, file ops)
 │   └── README.md                 # Agent library documentation
 ├── my_ai_agent_chef/
 │   ├── Dockerfile                # Updated: includes agent library
