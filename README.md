@@ -304,6 +304,9 @@ export ANTHROPIC_API_KEY=sk-ant-...
 # Start the full stack (RabbitMQ + agents + Rails)
 docker-compose up -d
 
+# Create persistent workspaces for agent tools
+mkdir -p workspaces/chef workspaces/sous1 workspaces/sous2
+
 # Setup Rails in a separate terminal
 cd web/
 bundle install
