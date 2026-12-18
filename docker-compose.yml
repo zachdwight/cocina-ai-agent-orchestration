@@ -35,6 +35,9 @@ services:
       RABBITMQ_PASS: cocina_pass
       RABBITMQ_QUEUE: chef_tasks
       MODE: hybrid
+      AGENT_WORKSPACE: /tmp/agent_workspace          # ← added
+    volumes:                                         # ← added
+      - ./workspaces/chef:/tmp/agent_workspace       # ← added
     networks:
       - cocina-net
     restart: unless-stopped
@@ -54,6 +57,9 @@ services:
       RABBITMQ_PASS: cocina_pass
       RABBITMQ_QUEUE: sous_tasks
       MODE: hybrid
+      AGENT_WORKSPACE: /tmp/agent_workspace          # ← added
+    volumes:                                         # ← added
+      - ./workspaces/sous1:/tmp/agent_workspace      # ← added
     networks:
       - cocina-net
     restart: unless-stopped
@@ -73,6 +79,9 @@ services:
       RABBITMQ_PASS: cocina_pass
       RABBITMQ_QUEUE: sous_tasks
       MODE: hybrid
+      AGENT_WORKSPACE: /tmp/agent_workspace          # ← added
+    volumes:                                         # ← added
+      - ./workspaces/sous2:/tmp/agent_workspace      # ← added
     networks:
       - cocina-net
     restart: unless-stopped
