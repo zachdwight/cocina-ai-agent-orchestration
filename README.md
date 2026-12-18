@@ -54,6 +54,26 @@ The **Head Chef** agent plans and coordinates. The **Sous Chef** executes specif
 | **Error handling** | Automatic error notifications and task recovery mechanisms |
 | **Hybrid agent mode** | Agents work with RabbitMQ OR fallback to env vars (no RabbitMQ required) |
 
+### 🆕 Agent Tools
+
+Agents can now use tools during task execution (Anthropic tool use). Tool calls and results are logged to the existing message audit trail and appear in the workflow messages UI.
+
+| Tool | Description |
+|---|---|
+| **run_code** | Execute Python code in the agent’s workspace |
+| **read_file** | Read a file from the agent’s workspace |
+| **write_file** | Write content to a file in the agent’s workspace |
+| **list_files** | List files in a directory inside the workspace |
+
+- Workspaces are persisted via Docker volume mounts (`./workspaces/chef`, `./workspaces/sous1`, etc.).
+- Tool calls are published as `agent.log_event` messages (with input + result preview) and show up on `/workflows/:id/messages`.
+- Each agent gets its own workspace by default (can be shared if desired).
+
+Create the host directories before starting:
+
+```bash
+mkdir -p workspaces/chef workspaces/sous1 workspaces/sous2
+```
 ---
 
 ## Prerequisites
